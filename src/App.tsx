@@ -317,6 +317,94 @@ export default function App() {
     );
   }, [mode, setActiveTiles, showStatus, soundEnabled]);
 
+  const handleSeparateAll = useCallback(() => {
+    if (activeTiles.length === 0) return;
+
+    setActiveTiles((prev) => {
+      const next = prev.map((t) => ({ ...t }));
+      const byLayer = new Map<number, TileData[]>();
+      for (const tile of next) {
+        const list = byLayer.get(tile.layerIndex) ?? [];
+        list.push(tile);
+        byLayer.set(tile.layerIndex, list);
+      }
+
+      for (const layerTiles of byLayer.values()) {
+        // Compute layer center
+        let cx = 0;
+        let cz = 0;
+        for (const t of layerTiles) {
+          cx += t.posX;
+          cz += t.posZ;
+        }
+        cx /= layerTiles.length;
+        cz /= layerTiles.length;
+
+        layerTiles.forEach((tile, idx) => {
+          let dx = tile.posX - cx;
+          let dz = tile.posZ - cz;
+          let dist = Math.hypot(dx, dz);
+
+          if (dist < 0.05) {
+            const angle = idx * (Math.PI / 2) + Math.PI / 4;
+            dx = Math.cos(angle);
+            dz = Math.sin(angle);
+            dist = 1;
+          }
+
+          if (tile.connected && tile.gridX !== null && tile.gridZ !== null) {
+            // Symmetrical 1.65x spread from mat center exposes all interlocking tabs cleanly
+            tile.posX = Math.max(-5.2, Math.min(5.2, tile.posX * 1.65));
+            tile.posZ = Math.max(-5.2, Math.min(5.2, tile.posZ * 1.65));
+          } else {
+            const ux = dx / dist;
+            const uz = dz / dist;
+            const targetDist = Math.min(5.2, Math.max(dist, 2.35));
+            tile.posX = Math.max(-5.2, Math.min(5.2, cx + ux * targetDist));
+            tile.posZ = Math.max(-5.2, Math.min(5.2, cz + uz * targetDist));
+          }
+
+          tile.gridX = null;
+          tile.gridZ = null;
+          tile.connected = false;
+        });
+
+        // Extra relaxation pass to ensure no two tiles overlap on the same layer
+        for (let pass = 0; pass < 4; pass++) {
+          for (let i = 0; i < layerTiles.length; i++) {
+            for (let j = i + 1; j < layerTiles.length; j++) {
+              const a = layerTiles[i];
+              const b = layerTiles[j];
+              const vx = b.posX - a.posX;
+              const vz = b.posZ - a.posZ;
+              const d = Math.hypot(vx, vz);
+              const minGap = 2.95;
+              if (d < minGap) {
+                const nx = d > 0.001 ? vx / d : 1;
+                const nz = d > 0.001 ? vz / d : 0;
+                const push = (minGap - d) * 0.52;
+                a.posX = Math.max(-5.4, Math.min(5.4, a.posX - nx * push));
+                a.posZ = Math.max(-5.4, Math.min(5.4, a.posZ - nz * push));
+                b.posX = Math.max(-5.4, Math.min(5.4, b.posX + nx * push));
+                b.posZ = Math.max(-5.4, Math.min(5.4, b.posZ + nz * push));
+              }
+            }
+          }
+        }
+      }
+
+      return next;
+    });
+
+    if (mode === 'showcase') {
+      setAnimateLayers(false);
+      setExplodeAmount((prev) => Math.max(prev, 0.65));
+    }
+
+    playTactileDetachSound(soundEnabled);
+    showStatus(`Separated all ${activeTiles.length} tiles`);
+  }, [activeTiles, mode, setActiveTiles, showStatus, soundEnabled]);
+
   const handleSelectColor = useCallback(
     (colorId: TileColorId) => {
       setActiveColorId(colorId);
@@ -402,6 +490,7 @@ export default function App() {
         onRemoveTile={handleRemoveTile}
         onToggleConnectTile={handleToggleConnectTile}
         onAssembleAll={handleAssembleAll}
+        onSeparateAll={handleSeparateAll}
         onSelectColor={handleSelectColor}
         onSelectPattern={handleSelectPattern}
         onReset={handleReset}

@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Expand,
   Hand,
   Layers,
   Link2,
@@ -54,6 +55,7 @@ interface ControlOverlayProps {
   onRemoveTile: () => void;
   onToggleConnectTile: () => void;
   onAssembleAll: () => void;
+  onSeparateAll: () => void;
   onSelectColor: (colorId: TileColorId) => void;
   onSelectPattern: (patternId: SensoryPatternId) => void;
   onReset: () => void;
@@ -95,6 +97,7 @@ export const ControlOverlay: React.FC<ControlOverlayProps> = ({
   onRemoveTile,
   onToggleConnectTile,
   onAssembleAll,
+  onSeparateAll,
   onSelectColor,
   onSelectPattern,
   onReset,
@@ -363,6 +366,16 @@ export const ControlOverlay: React.FC<ControlOverlayProps> = ({
                     <span>Assemble Mat</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={onSeparateAll}
+                    disabled={tiles.length === 0}
+                    className="flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Expand className="h-3.5 w-3.5" />
+                    <span>Separate All</span>
+                  </button>
+
                   {mode === 'showcase' && (
                     <button
                       type="button"
@@ -482,6 +495,16 @@ export const ControlOverlay: React.FC<ControlOverlayProps> = ({
                   >
                     {animateLayers ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                     <span>{animateLayers ? 'Stop Animation' : 'Animate Layers'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onSeparateAll}
+                    disabled={tiles.length === 0}
+                    className="flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-900/12 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Expand className="h-3.5 w-3.5" />
+                    <span>Separate All</span>
                   </button>
 
                   <button
